@@ -108,19 +108,22 @@ def order(symbol, side, qty, state):
         "symbol": symbol,
         "asset_class": "prediction",
         "side": side,
-        "qty": f"{qty:.4f}",
+        "qty": f"{round(qty, 2):.2f}",
         "type": "market",
         "time_in_force": "gtc",
     }
     print("ORDER", body, "live" if LIVE else "dry-run", flush=True)
     if LIVE:
-        print(call("/v1/orders", body), flush=True)
+        try:
+            print(call("/v1/orders", body), flush=True)
+        except Exception as exc:
+            print("order error", repr(exc), flush=True)
 
 
 def tick():
     account = call("/v1/account")
     equity = float(account.get("equity") or account.get("cash") or 0)
-    positions = call("/v1/positions").get("positions", [])
+    positions = call("/v1/positions").get("items", [])
     held = {p["symbol"]: p for p in positions if float(p.get("qty") or 0) != 0}
     deployed = sum(abs(float(p.get("market_value") or 0)) for p in held.values())
     state = next_n()

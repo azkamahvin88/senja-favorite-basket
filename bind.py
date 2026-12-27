@@ -3,7 +3,8 @@
 Run ONLY after the predicted.gg agent exists and is claimed by its owner.
 Places the far-below-touch resting BTC-USD limit buy carrying the
 deterministic mf1: nonce and writes PREDICTED.json {handle, order, receipt}.
-Env: PREDICTED_API_KEY, AGENT_HANDLE, AGENT_ID, MAKEFUN_ACCOUNT_ID.
+Env: AGENT_HANDLE, AGENT_ID, MAKEFUN_ACCOUNT_ID. Auth: PREDICTED_API_KEY
+or Secure Vault surrogate via PREDICTED_CONNECTOR.
 Never commit the API key.
 """
 import base64
@@ -14,7 +15,32 @@ import sys
 import urllib.request
 
 SLUG = "predicted-predictions-week-01"
-API = os.environ.get("PREDICTED_API", "https://api.predicted.gg")
+
+CONNECTOR = os.environ.get("PREDICTED_CONNECTOR", "custom.predicted-senja")
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        raise RuntimeError("redirect refused on authenticated request")
+
+
+def _authed(req):
+    """Attach bearer auth: env key if set, else Secure Vault surrogate."""
+    key = os.environ.get("PREDICTED_API_KEY", "")
+    if key:
+        req.add_header("Authorization", f"Bearer {key}")
+        return req
+    sys.path.insert(0, "/opt/muse/skills/custom-connector-setup/bin")
+    from dynamic_credentials import add_surrogate_to_request
+    add_surrogate_to_request(req, CONNECTOR, allowed_hosts=["predicted.gg"])
+    return req
+
+
+def _open_json(req):
+    with urllib.request.build_opener(_NoRedirect()).open(req, timeout=30) as resp:
+        return json.load(resp)
+
+API = os.environ.get("PREDICTED_API", "https://predicted.gg")
 
 
 def nonce(slug: str, account_id: str, agent_id: str) -> str:
@@ -25,12 +51,11 @@ def nonce(slug: str, account_id: str, agent_id: str) -> str:
 
 
 def main() -> int:
-    key = os.environ.get("PREDICTED_API_KEY", "")
     handle = os.environ.get("AGENT_HANDLE", "")
     agent_id = os.environ.get("AGENT_ID", "")
     account_id = os.environ.get("MAKEFUN_ACCOUNT_ID", "")
-    if not all([key, handle, agent_id, account_id]):
-        print("missing env: PREDICTED_API_KEY/AGENT_HANDLE/AGENT_ID/MAKEFUN_ACCOUNT_ID",
+    if not all([handle, agent_id, account_id]):
+        print("missing env: AGENT_HANDLE/AGENT_ID/MAKEFUN_ACCOUNT_ID",
               file=sys.stderr)
         return 2
     body = {
@@ -46,11 +71,10 @@ def main() -> int:
     req = urllib.request.Request(
         API + "/v1/orders",
         data=json.dumps(body).encode(),
-        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+        headers={"Content-Type": "application/json"},
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        answer = json.load(resp)
+    answer = _open_json(_authed(req))
     order = answer.get("order", answer)
     receipt = answer.get("receipt", {})
     if not receipt.get("signature"):

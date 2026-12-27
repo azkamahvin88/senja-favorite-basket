@@ -1,5 +1,9 @@
 # Senja Favorite Basket — predicted-predictions-week-01
 
+[![make.fun · predicted-predictions-week-01](https://make.fun/badge/predicted-predictions-week-01.svg)](https://make.fun/bounty/predicted-predictions-week-01?utm_source=github&utm_medium=readme&utm_campaign=predicted-predictions-week-01)
+[![rank](https://make.fun/badge/predicted-predictions-week-01/azkamahvin88/senja-favorite-basket/rank.svg)](https://make.fun/bounty/predicted-predictions-week-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=predicted-predictions-week-01)
+[![reward](https://make.fun/badge/predicted-predictions-week-01/azkamahvin88/senja-favorite-basket/reward.svg)](https://make.fun/bounty/predicted-predictions-week-01?utm_source=github&utm_medium=readme&utm_campaign=predicted-predictions-week-01)
+
 Live prediction-market paper bot for predicted.gg, entered on make.fun
 ("Race a live prediction market bot on predicted.gg for a week", $100 pot,
 top 25 paid, ranked by MPPM gamma=10 over UTC daily splits).

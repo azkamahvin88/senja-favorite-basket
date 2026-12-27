@@ -102,13 +102,14 @@ def polymarket_price(symbol):
         return None
 
 
-def order(symbol, side, qty, state):
+def order(symbol, side, qty, state, increment=0.01):
+    qty = int(qty / increment) * increment if increment else qty
     body = {
         "client_order_id": f"mf1.{COMMIT8}.{state['n']}",
         "symbol": symbol,
         "asset_class": "prediction",
         "side": side,
-        "qty": f"{round(qty, 2):.2f}",
+        "qty": f"{qty:.8f}".rstrip("0").rstrip("."),
         "type": "market",
         "time_in_force": "gtc",
     }
@@ -154,7 +155,7 @@ def tick():
         if price is None or not (LO <= price <= HI):
             continue
         qty = CLIP * equity / price
-        order(symbol, "buy", qty, state)
+        order(symbol, "buy", qty, state, float(inst.get("qty_increment") or 0.01))
         held[symbol] = {"qty": qty}
         deployed += CLIP * equity
         state = next_n()
